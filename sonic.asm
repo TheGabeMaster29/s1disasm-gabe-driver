@@ -2076,6 +2076,9 @@ LevSel_SelectionMade:
 		move.w	(v_levselitem).w,d0			; get currently selected line
 		cmpi.w	#levsel_sndtest_row,d0			; have you selected item $14 (sound test)?
 		bne.s	LevSel_Level_SS				; if not, go to Level/SS subroutine
+		move.b	(v_jpadpress1).w,d0			; A and B step the id; they do not play it
+		andi.b	#btnC+btnStart,d0			; is C or Start pressed?
+		beq.s	LevelSelect				; if not, loop level select
 		move.w	(v_levselsound).w,d0			; get currently selected sound test entry
 ;		addi.w	#$80,d0					; make it $80-based
 
@@ -2348,7 +2351,7 @@ LevSel_SndTest:
 		cmpi.w	#levsel_sndtest_row,(v_levselitem).w	; is sound test row selected?
 		bne.s	LevSel_NoMove				; if not, branch
 		move.b	(v_jpadpress1).w,d1			; get currently pressed buttons
-		andi.b	#btnR+btnL,d1				; is left/right pressed?
+		andi.b	#btnR+btnL+btnA+btnB,d1			; is left, right, A, or B pressed?
 		beq.s	LevSel_NoMove				; if not, branch
 
 		move.w	(v_levselsound).w,d0			; get currently selected sound test number
@@ -2360,11 +2363,26 @@ LevSel_SndTest:
 
 LevSel_Right:
 		btst	#bitR,d1				; is right pressed?
-		beq.s	LevSel_Refresh2				; if not, branch
+		beq.s	LevSel_SndA				; if not, branch
 		addq.w	#1,d0					; add 1 to sound test
 		cmpi.w	#sfx__End+1,d0				; is result now past the last entry?
-		blo.s	LevSel_Refresh2				; if not, branch
+		blo.s	LevSel_SndA				; if not, branch
 		moveq	#0,d0					; if sound test moves above last entry, set to 0
+
+LevSel_SndA:
+		btst	#bitA,d1				; is A pressed?
+		beq.s	LevSel_SndB				; if not, branch
+		addi.w	#$10,d0					; A steps the high digit up, matching SK
+		cmpi.w	#sfx__End+1,d0				; is result now past the last entry?
+		blo.s	LevSel_SndB				; if not, branch
+		subi.w	#sfx__End+1,d0				; wrap into the start of the list
+
+LevSel_SndB:
+		btst	#bitB,d1				; is B pressed?
+		beq.s	LevSel_Refresh2				; if not, branch
+		subi.w	#$10,d0					; B steps the high digit down, matching SK
+		bhs.s	LevSel_Refresh2				; is result still in range?
+		addi.w	#sfx__End+1,d0				; wrap into the end of the list
 
 LevSel_Refresh2:
 		move.w	d0,(v_levselsound).w			; set sound test number
